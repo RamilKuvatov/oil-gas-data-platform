@@ -26,12 +26,3 @@
 | PostgreSQL | Пользователи и метаданные | 5432 |
 | FastAPI | REST API | 8000 |
 
----
-
-## Быстрый старт
-
-### 1. Клонируй репозиторий
-
-```bash
-git clone https://github.com/твой-логин/oil-gas-data-platform.git
-cd oil-gas-data-platform
