@@ -1,0 +1,114 @@
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: oil_minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: admin123
+    volumes:
+      - ./docker/minio/data:/data
+    restart: always
+    networks:
+      - oil_network
+
+  trino:
+    image: trinodb/trino:latest
+    container_name: oil_trino
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./docker/trino/etc:/etc/trino
+    depends_on:
+      - minio
+    restart: always
+    networks:
+      - oil_network
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    container_name: oil_clickhouse
+    ports:
+      - "8123:8123"
+      - "9004:9000"
+    volumes:
+      - ./docker/clickhouse/data:/var/lib/clickhouse
+    restart: always
+    networks:
+      - oil_network
+
+  spark-master:
+    image: apache/spark:3.5.0
+    container_name: oil_spark_master
+    environment:
+      - SPARK_MODE=master
+      - SPARK_MASTER_HOST=spark-master
+    ports:
+      - "8081:8080"
+      - "7077:7077"
+    volumes:
+      - ./src:/opt/spark/src
+    networks:
+      - oil_network
+
+  spark-worker:
+    image: apache/spark:3.5.0
+    container_name: oil_spark_worker
+    environment:
+      - SPARK_MODE=worker
+      - SPARK_MASTER_URL=spark://spark-master:7077
+    ports:
+      - "8082:8081"
+    volumes:
+      - ./src:/opt/spark/src
+    depends_on:
+      - spark-master
+    networks:
+      - oil_network
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:latest
+    container_name: oil_zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - oil_network
+
+  kafka:
+    image: confluentinc/cp-kafka:latest
+    container_name: oil_kafka
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+    networks:
+      - oil_network
+
+  postgres:
+    image: postgres:15
+    container_name: oil_postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: oil_metadata
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./docker/postgres/data:/var/lib/postgresql/data
+    networks:
+      - oil_network
+
+networks:
+  oil_network:
+    driver: bridge

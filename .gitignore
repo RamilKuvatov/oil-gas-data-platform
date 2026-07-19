@@ -1,0 +1,44 @@
+# Виртуальное окружение
+venv/
+env/
+ENV/
+.venv/
+
+# Данные (не пушим в репозиторий)
+data/uploads/
+data/output/
+data/*.csv
+docker/minio/data/
+docker/postgres/data/
+docker/clickhouse/data/
+
+# Логи
+logs/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Секреты
+.env
+*.env
